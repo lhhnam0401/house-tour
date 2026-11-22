@@ -1,12 +1,34 @@
+import type { CSSProperties } from 'react'
 import { ROOMS } from '../rooms'
+import { useGame } from '../store'
+import { teleportToRoom, toggleMode } from '../systems/playerState'
 
-interface Props {
-  activeRoom: number
-  onSelect: (index: number) => void
+const keycap: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minWidth: 26,
+  height: 26,
+  padding: '0 7px',
+  borderRadius: 6,
+  background: 'rgba(255,255,255,0.92)',
+  color: '#111',
+  fontWeight: 700,
+  fontSize: 13,
+  boxShadow: '0 2px 0 rgba(0,0,0,0.35)',
 }
 
-export function NavigationUI({ activeRoom, onSelect }: Props) {
+export function NavigationUI() {
+  const activeRoom = useGame((s) => s.activeRoom)
+  const mode = useGame((s) => s.mode)
+  const focused = useGame((s) => s.focused)
   const room = ROOMS[activeRoom]
+  const walking = mode === 'walk'
+
+  const onSelect = (i: number) => {
+    if (walking) teleportToRoom(i)
+    else useGame.getState().setActiveRoom(i)
+  }
 
   return (
     <>
@@ -32,8 +54,38 @@ export function NavigationUI({ activeRoom, onSelect }: Props) {
             Virtual House Tour
           </div>
         </div>
-        <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' }}>
-          3D Experience
+        <div style={{
+          display: 'flex',
+          pointerEvents: 'auto',
+          background: 'rgba(10,10,20,0.7)',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid rgba(255,255,255,0.12)',
+          borderRadius: 50,
+          padding: 4,
+          gap: 4,
+        }}>
+          {(['tour', 'walk'] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => { if (m !== mode) toggleMode() }}
+              title={m === 'tour' ? 'Guided camera tour (V)' : 'Walk around as the man (V)'}
+              style={{
+                background: m === mode ? room.accentColor : 'transparent',
+                color: m === mode ? '#000' : 'rgba(255,255,255,0.75)',
+                border: 'none',
+                borderRadius: 50,
+                padding: '7px 16px',
+                fontSize: 12,
+                fontWeight: m === mode ? 700 : 500,
+                letterSpacing: 1.5,
+                textTransform: 'uppercase',
+                cursor: 'pointer',
+                transition: 'all 0.3s',
+              }}
+            >
+              {m === 'tour' ? 'Tour' : 'Walk'}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -126,7 +178,7 @@ export function NavigationUI({ activeRoom, onSelect }: Props) {
       </div>
 
       {/* Prev / Next arrows */}
-      {activeRoom > 0 && (
+      {!walking && activeRoom > 0 && (
         <button
           onClick={() => onSelect(activeRoom - 1)}
           style={{
@@ -153,7 +205,7 @@ export function NavigationUI({ activeRoom, onSelect }: Props) {
           ‹
         </button>
       )}
-      {activeRoom < ROOMS.length - 1 && (
+      {!walking && activeRoom < ROOMS.length - 1 && (
         <button
           onClick={() => onSelect(activeRoom + 1)}
           style={{
@@ -218,9 +270,47 @@ export function NavigationUI({ activeRoom, onSelect }: Props) {
         textAlign: 'right',
         pointerEvents: 'none',
       }}>
-        <div>← → Arrow keys to navigate</div>
-        <div>Drag to orbit · Scroll to zoom</div>
+        {walking ? (
+          <>
+            <div>WASD / Arrows to move · Shift to run</div>
+            <div>E to interact · Drag to look · Scroll to zoom</div>
+            <div>V for guided tour</div>
+          </>
+        ) : (
+          <>
+            <div>← → Arrow keys to navigate</div>
+            <div>Drag to orbit · Scroll to zoom</div>
+            <div>V to walk around</div>
+          </>
+        )}
       </div>
+
+      {/* Interaction prompt */}
+      {walking && focused && (
+        <div style={{
+          position: 'fixed',
+          bottom: 112,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '8px 16px 8px 8px',
+          borderRadius: 50,
+          background: 'rgba(10,10,20,0.75)',
+          backdropFilter: 'blur(10px)',
+          border: `1px solid ${room.accentColor}55`,
+          color: '#fff',
+          fontSize: 14,
+          letterSpacing: 0.3,
+          zIndex: 10,
+          pointerEvents: 'none',
+          whiteSpace: 'nowrap',
+        }}>
+          <span style={keycap}>E</span>
+          {focused}
+        </div>
+      )}
     </>
   )
 }
