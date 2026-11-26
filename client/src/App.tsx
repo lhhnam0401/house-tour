@@ -1,6 +1,5 @@
 import { useState, useEffect, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
 import { HouseScene } from './components/HouseScene'
 import { NavigationUI } from './components/NavigationUI'
 import { ROOMS } from './rooms'
@@ -53,8 +52,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const room = ROOMS[activeRoom]
-
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       <Canvas
@@ -66,14 +63,6 @@ export default function App() {
       >
         <Suspense fallback={null}>
           <HouseScene activeRoom={activeRoom} />
-          <OrbitControls
-            target={[room.cameraTarget[0], room.cameraTarget[1], room.cameraTarget[2]]}
-            enablePan={false}
-            minDistance={1.5}
-            maxDistance={8}
-            minPolarAngle={0.3}
-            maxPolarAngle={Math.PI / 2}
-          />
         </Suspense>
       </Canvas>
 
