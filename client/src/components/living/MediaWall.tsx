@@ -1,4 +1,7 @@
 import { useMemo } from 'react'
+import * as THREE from 'three'
+import { useToggle } from '../../store'
+import { tvTexture } from '../../textures'
 import { RoundedBox } from '@react-three/drei'
 import { useLivingMaterials } from './materialsContext'
 import { MeterBox } from './Meter'
@@ -94,6 +97,13 @@ function FireboxLiner() {
 /** Slim wall-mounted TV in art mode, with faint bias lighting on the marble behind it. */
 function Television() {
   const m = useLivingMaterials()
+  // Art mode while off; switching it on in walk mode puts a programme on.
+  const on = useToggle('tv')
+  // Built on first use: the programme's canvas texture needs a DOM.
+  const programme = useMemo(
+    () => (on ? new THREE.MeshBasicMaterial({ name: 'tvProgramme', map: tvTexture(), color: new THREE.Color(0.8, 0.8, 0.8) }) : null),
+    [on],
+  )
   const depth = 0.035
   const z = MEDIA_FRONT_Z + 0.012 + depth / 2
   return (
@@ -107,7 +117,7 @@ function Television() {
         material={m.tvBody}
         castShadow
       />
-      <mesh name="tv-screen" position={[0, 0, z + depth / 2 + 0.0008]} material={m.tvScreen}>
+      <mesh name="tv-screen" position={[0, 0, z + depth / 2 + 0.0008]} material={programme ?? m.tvScreen}>
         <planeGeometry args={[TV.width - 0.02, TV.height - 0.02]} />
       </mesh>
     </group>

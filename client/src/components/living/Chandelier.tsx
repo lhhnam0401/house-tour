@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { useToggle } from '../../store'
 import { useLivingMaterials } from './materialsContext'
 import type { LivingMaterials } from './materials'
 import { Glow } from './Decals'
@@ -24,14 +25,14 @@ function Rod({ from, to, radius, material }: { from: V3; to: V3; radius: number;
 }
 
 /** One brass ring with a warm LED band on its underside. */
-function Ring({ radius, y, m }: { radius: number; y: number; m: LivingMaterials }) {
+function Ring({ radius, y, m, on }: { radius: number; y: number; m: LivingMaterials; on: boolean }) {
   return (
     <group position={[0, y, 0]}>
       <mesh rotation={[Math.PI / 2, 0, 0]} material={m.brass} castShadow>
         <torusGeometry args={[radius, CHANDELIER.tube, 16, 160]} />
       </mesh>
       {/* Faces down: a ring plane's +Z normal turned to -Y */}
-      <mesh position={[0, -CHANDELIER.tube - 0.0005, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.ledWarm}>
+      <mesh position={[0, -CHANDELIER.tube - 0.0005, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.ledWarm} visible={on}>
         <ringGeometry args={[radius - 0.009, radius + 0.009, 160]} />
       </mesh>
     </group>
@@ -44,6 +45,8 @@ function Ring({ radius, y, m }: { radius: number; y: number; m: LivingMaterials 
  */
 export function Chandelier() {
   const m = useLivingMaterials()
+  // Switched by the light switch by the doorway in walk mode.
+  const on = useToggle('living-ceiling')
   const { x, z, lower, upper } = CHANDELIER
   const canopyY = CEILING_Y - 0.01
   const angles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3]
@@ -63,15 +66,15 @@ export function Chandelier() {
         {links.map((c, i) => (
           <Rod key={`l${i}`} from={c.from} to={c.to} radius={0.002} material={m.brass} />
         ))}
-        <Ring radius={upper.radius} y={upper.y} m={m} />
-        <Ring radius={lower.radius} y={lower.y} m={m} />
+        <Ring radius={upper.radius} y={upper.y} m={m} on={on} />
+        <Ring radius={lower.radius} y={lower.y} m={m} on={on} />
         {/* Soft halo the rings throw onto the ceiling */}
-        <Glow size={[2.6, 2.6]} rotation={[Math.PI / 2, 0, 0]} position={[0, CEILING_Y - 0.002, 0]} intensity={0.14} />
+        <Glow size={[2.6, 2.6]} rotation={[Math.PI / 2, 0, 0]} position={[0, CEILING_Y - 0.002, 0]} intensity={0.14} visible={on} />
         <pointLight
           name="chandelier-light"
           position={[0, (lower.y + upper.y) / 2 - 0.05, 0]}
           color="#ffd6a0"
-          intensity={LIGHTS.chandelier}
+          intensity={on ? LIGHTS.chandelier : 0}
           distance={9}
           decay={2}
         />

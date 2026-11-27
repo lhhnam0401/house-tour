@@ -113,6 +113,12 @@ export function forward(rotation: number): [number, number] {
 
 export const COFFEE_TABLE = { x: 0, z: -1.4, radius: 0.6, height: 0.38 } as const
 export const SOFA = { x: 0, z: 0.15, width: 3, depth: 1, rotation: 0 } as const
+/** Centres of the sofa's three seats along its width (local x), for a given cushion width. */
+export function sofaSeatXs(cushionWidth: number): number[] {
+  return [-1, 0, 1].map((i) => i * (cushionWidth + 0.01))
+}
+/** Cushion width of the sofa: its width less two 0.2 m arms, split three ways. */
+export const SOFA_CUSHION_W = (SOFA.width - 2 * 0.2 - 0.02) / 3
 export const LOUNGE_CHAIRS = [-1, 1].map((side) => {
   const x = side * 1.7
   const z = -2.2

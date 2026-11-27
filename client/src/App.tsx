@@ -1,8 +1,12 @@
 import { useState, useEffect, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
+import { KeyboardControls } from '@react-three/drei'
 import { HouseScene } from './components/HouseScene'
 import { NavigationUI } from './components/NavigationUI'
 import { ROOMS } from './rooms'
+import { useGame } from './store'
+import { KEY_MAP } from './controls'
+import { toggleMode } from './systems/playerState'
 
 function LoadingScreen() {
   return (
@@ -37,15 +41,21 @@ function LoadingScreen() {
 }
 
 export default function App() {
-  const [activeRoom, setActiveRoom] = useState(0)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return
+      if (e.code === 'KeyV') {
+        toggleMode()
+        return
+      }
+      const game = useGame.getState()
+      if (game.mode !== 'tour') return // arrows move the man in Walk mode
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        setActiveRoom(r => Math.min(r + 1, ROOMS.length - 1))
+        game.setActiveRoom(Math.min(game.activeRoom + 1, ROOMS.length - 1))
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        setActiveRoom(r => Math.max(r - 1, 0))
+        game.setActiveRoom(Math.max(game.activeRoom - 1, 0))
       }
     }
     window.addEventListener('keydown', onKey)
@@ -54,21 +64,24 @@ export default function App() {
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <Canvas
-        shadows
-        camera={{ fov: 65, near: 0.1, far: 200, position: [0, 1.7, 5] }}
-        gl={{ antialias: true, toneMappingExposure: 1.1 }}
-        onCreated={() => setReady(true)}
-        style={{ position: 'absolute', inset: 0 }}
-      >
-        <Suspense fallback={null}>
-          <HouseScene activeRoom={activeRoom} />
-        </Suspense>
-      </Canvas>
+      <KeyboardControls map={KEY_MAP}>
+        <Canvas
+          shadows
+          dpr={[1, 1.75]}
+          camera={{ fov: 65, near: 0.1, far: 200, position: [0, 1.7, 5] }}
+          gl={{ antialias: true, toneMappingExposure: 1.1 }}
+          onCreated={() => setReady(true)}
+          style={{ position: 'absolute', inset: 0 }}
+        >
+          <Suspense fallback={null}>
+            <HouseScene />
+          </Suspense>
+        </Canvas>
+      </KeyboardControls>
 
       {!ready && <LoadingScreen />}
 
-      <NavigationUI activeRoom={activeRoom} onSelect={setActiveRoom} />
+      <NavigationUI />
     </div>
   )
 }

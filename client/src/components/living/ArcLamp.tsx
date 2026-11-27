@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { useToggle } from '../../store'
 import { useLivingMaterials } from './materialsContext'
 import { MeterBox } from './Meter'
 import { ContactShadow } from './Decals'
@@ -15,6 +16,7 @@ const DOME_THETA = Math.PI * 0.42
  */
 export function ArcLamp() {
   const m = useLivingMaterials()
+  const on = useToggle('living-arc-lamp')
   const { x, z, base, baseHeight, apex, shade, domeRadius, lightIntensity } = ARC_LAMP
   const { arm, dome, target } = useMemo(() => {
     const curve = createArcCurve(
@@ -41,7 +43,7 @@ export function ArcLamp() {
       <group position={[shade[0], domeCenterY, shade[2]]}>
         <mesh geometry={dome} material={m.brass} castShadow />
         <mesh geometry={dome} material={m.lampInner} scale={0.985} />
-        <mesh position={[0, rimY - domeCenterY + 0.05, 0]} material={m.bulb}>
+        <mesh position={[0, rimY - domeCenterY + 0.05, 0]} material={m.bulb} visible={on}>
           <sphereGeometry args={[0.035, 24, 16]} />
         </mesh>
       </group>
@@ -51,7 +53,7 @@ export function ArcLamp() {
         position={[shade[0], rimY + 0.02, shade[2]]}
         target={target}
         color="#ffd6a0"
-        intensity={lightIntensity}
+        intensity={on ? lightIntensity : 0}
         angle={0.6}
         penumbra={0.8}
         distance={5}

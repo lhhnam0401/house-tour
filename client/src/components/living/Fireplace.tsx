@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useToggle } from '../../store'
 import { useLivingMaterials } from './materialsContext'
 import { Glow } from './Decals'
 import { flicker } from './flicker'
@@ -13,6 +14,7 @@ const BED_Y = FIREBOX.y0 + 0.01
 /** Linear fire: stone bed with embers, flickering flame tongues, glass front and a warm light. */
 export function Fireplace() {
   const m = useLivingMaterials()
+  const on = useToggle('living-fireplace')
   const width = FIREBOX.x1 - FIREBOX.x0
   const flames = useMemo(() => layoutFlames(7, FIRE.flames, width - 0.3), [width])
   const stones = useMemo(() => emberStones(3, FIRE.stones, width - 0.08, FIRE.bedDepth), [width])
@@ -35,7 +37,7 @@ export function Fireplace() {
       child.position.x = f.x + Math.sin(t * 1.7 * f.speed + f.seed) * 0.01
     })
     const glow = flicker(t * 0.7, 99)
-    if (lightRef.current) lightRef.current.intensity = FIRE.lightIntensity * glow
+    if (lightRef.current) lightRef.current.intensity = on ? FIRE.lightIntensity * glow : 0
     if (emberRef.current) (emberRef.current.material as THREE.MeshBasicMaterial).opacity = glow
   })
 
@@ -53,6 +55,7 @@ export function Fireplace() {
       ))}
       {/* Embers glowing between the stones, and their light on the back of the firebox */}
       <Glow
+        visible={on}
         ref={emberRef}
         size={[width - 0.1, 0.32]}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -61,6 +64,7 @@ export function Fireplace() {
         intensity={0.9}
       />
       <Glow
+        visible={on}
         shape="strip"
         size={[width - 0.1, 0.4]}
         rotation={[0, 0, Math.PI]}
@@ -69,7 +73,7 @@ export function Fireplace() {
         intensity={0.5}
       />
 
-      <group name="flames" ref={flamesRef} position={[0, BED_Y + 0.005, FIRE.bedZ]}>
+      <group name="flames" ref={flamesRef} visible={on} position={[0, BED_Y + 0.005, FIRE.bedZ]}>
         {flames.map((f) => {
           const s = flicker(0, f.seed)
           return (

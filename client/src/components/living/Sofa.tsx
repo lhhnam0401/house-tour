@@ -6,6 +6,7 @@ import { useLivingMaterials } from './materialsContext'
 import { MeterBox } from './Meter'
 import { createPillowGeometry, createDrapeGeometry } from './geometry'
 import type { LivingMaterials } from './materials'
+import { sofaSeatXs } from './layout'
 
 type GroupProps = ThreeElements['group']
 
@@ -46,7 +47,7 @@ const PILLOWS: PillowSpec[] = [
  */
 export function Sofa(props: GroupProps) {
   const m = useLivingMaterials()
-  const cushionXs = [-1, 0, 1].map((i) => i * (CUSHION_W + 0.01))
+  const cushionXs = sofaSeatXs(CUSHION_W)
   const pillows = useMemo(() => PILLOWS.map((p) => createPillowGeometry(p.width, p.height, p.thickness)), [])
   // Throw cross-section: from the seat cushion, over the right arm, hanging down its outside.
   const throwGeometry = useMemo(
